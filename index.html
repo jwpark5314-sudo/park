@@ -1,0 +1,1211 @@
+<!--
+사용 방법:
+1. 학생 명단을 입력창에 붙여넣거나 한 줄씩 입력합니다.
+2. 모둠 수/인원수와 조건을 설정한 뒤 [모둠 짜기]를 누릅니다.
+3. 결과 화면에서 카드 드래그로 학생을 옮기고, 복사/CSV/인쇄 기능을 이용합니다.
+4. 입력 내용과 설정은 브라우저 저장소에 자동으로 저장됩니다.
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모둠 짜기 앱</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #243244;
+      --muted: #6b7785;
+      --line: #dfe5ee;
+      --accent: #3b82f6;
+      --accent-soft: #eaf2ff;
+      --good: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.4vw, 2rem);
+      font-weight: 800;
+    }
+
+    .page-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status-pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+
+    textarea, input[type="text"], input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fcfdff;
+    }
+
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+    }
+
+    .helper-text {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .helper-box {
+      background: #f8fafc;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fcfdff;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .checkbox-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .text-area-block {
+      margin-top: 12px;
+    }
+
+    .text-area-block label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .text-area-block textarea {
+      min-height: 92px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: #eef4ff; color: var(--accent); }
+    .btn-success { background: #e8f7ee; color: var(--good); }
+    .btn-warn { background: #fff4e5; color: var(--warn); }
+    .btn-danger { background: #ffe6e6; color: var(--danger); }
+
+    .summary-card {
+      background: linear-gradient(135deg, #f9fbff 0%, #eef5ff 100%);
+      border: 1px solid #dbe9ff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .summary-card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .summary-card p { margin: 4px 0; color: var(--muted); }
+
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #fff;
+      font-weight: 800;
+      color: var(--good);
+      border: 1px solid #dcefdc;
+    }
+
+    .group-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .group-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 12px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .group-card.drag-over {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .group-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .student-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: #fcfdff;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .student-chip:active { cursor: grabbing; }
+
+    .student-role-select {
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #fff;
+      cursor: pointer;
+      min-width: 80px;
+    }
+
+    .role-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .role-badge.leader { background: #fef3c7; color: #92400e; }
+    .role-badge.recorder { background: #dbeafe; color: #0c4a6e; }
+    .role-badge.presenter { background: #ddd6fe; color: #3f0f64; }
+    .role-badge.unassigned { background: #f3f4f6; color: #6b7280; }
+
+    .student-name {
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .student-subtext {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      padding: 18px 0;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: #fbfcff;
+    }
+
+    .status-message {
+      margin-top: 10px;
+      min-height: 24px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .status-message.error { color: var(--danger); }
+    .status-message.success { color: var(--good); }
+    .status-message.warn { color: var(--warn); }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .group-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: 14px; }
+      .page-header { flex-direction: column; align-items: flex-start; }
+      .settings-grid, .checkbox-grid { grid-template-columns: 1fr; }
+      .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .button-row button { width: 100%; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .app-shell { max-width: none; padding: 0; }
+      .page-header, .panel:not(.results-panel), .button-row, .footer-note, .status-message { display: none !important; }
+      .results-panel { border: 0; box-shadow: none; padding: 0; }
+      .group-card { break-inside: avoid; page-break-inside: avoid; }
+      .group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="page-header">
+      <div>
+        <h1>모둠 짜기 앱</h1>
+        <p>학생 명단과 조건을 입력하면, 자동으로 모둠을 편성해 줍니다.</p>
+      </div>
+      <div class="status-pill" id="saveStatus">저장 상태: 준비됨</div>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>학생 명단 입력</h2>
+        <textarea id="studentInput" placeholder="학생 이름을 한 줄씩 입력하거나, CSV 형식으로 입력하세요."></textarea>
+        <div class="helper-text">한 줄에 한 명씩 입력할 수 있고, CSV 형식도 지원합니다. 예: 이름,성별,수준,비고</div>
+        <div class="helper-box">
+          학생 명단 예시:<br />
+          김민수,남,상,리더<br />
+          이지은,여,중,<br />
+          박서준,남,하,<br />
+          최하늘,여,상,<br />
+          정도윤,남,중,결석
+        </div>
+        <div class="status-message" id="studentStatus">학생 0명</div>
+      </section>
+
+      <section class="panel">
+        <h2>편성 조건</h2>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="groupCount">모둠 수</label>
+            <input id="groupCount" type="number" min="1" step="1" placeholder="예: 4" />
+          </div>
+          <div class="field">
+            <label for="groupSize">한 모둠당 인원수</label>
+            <input id="groupSize" type="number" min="1" step="1" placeholder="예: 5" />
+          </div>
+        </div>
+
+        <div class="checkbox-grid">
+          <label class="checkbox-item"><input type="checkbox" id="balanceGender" /> 성별 균형</label>
+          <label class="checkbox-item"><input type="checkbox" id="balanceLevel" /> 수준 균형</label>
+          <label class="checkbox-item"><input type="checkbox" id="balanceLeader" /> 리더 분산</label>
+          <label class="checkbox-item"><input type="checkbox" id="balanceRole" /> 역할 균형</label>
+          <label class="checkbox-item"><input type="checkbox" id="excludeAbsent" checked /> 결석 제외</label>
+        </div>
+
+        <div class="text-area-block">
+          <label for="forbiddenPairs">같은 모둠 금지</label>
+          <textarea id="forbiddenPairs" placeholder="김민수-박서준&#10;이지은-최하늘"></textarea>
+        </div>
+
+        <div class="text-area-block">
+          <label for="requiredPairs">같은 모둠 배정</label>
+          <textarea id="requiredPairs" placeholder="김민수-이지은"></textarea>
+        </div>
+
+        <div class="text-area-block">
+          <label for="fixedAssignments">고정 배정</label>
+          <textarea id="fixedAssignments" placeholder="김민수:1&#10;이지은:2"></textarea>
+        </div>
+
+        <div class="button-row">
+          <button type="button" class="btn-primary" id="generateButton">모둠 짜기</button>
+          <button type="button" class="btn-secondary" id="rerollButton">다시 짜기</button>
+          <button type="button" class="btn-success" id="copyButton">결과 복사</button>
+          <button type="button" class="btn-secondary" id="csvButton">CSV 다운로드</button>
+          <button type="button" class="btn-warn" id="printButton">인쇄</button>
+          <button type="button" class="btn-danger" id="resetButton">저장 초기화</button>
+        </div>
+
+        <div class="status-message" id="actionStatus">조건을 설정하고 모둠을 편성해 주세요.</div>
+      </section>
+    </div>
+
+    <section class="panel results-panel" style="margin-top: 20px;">
+      <div id="resultSummary"></div>
+      <div id="resultGroups"></div>
+      <div class="footer-note">학생 카드를 다른 모둠으로 끌어다 놓으면 수동으로 옮길 수 있습니다.</div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "class-grouping-app-state-v1";
+
+    const state = {
+      students: [],
+      groups: [],
+      lastSettings: null,
+      lastSummary: null
+    };
+
+    const elements = {
+      studentInput: document.getElementById("studentInput"),
+      studentStatus: document.getElementById("studentStatus"),
+      groupCount: document.getElementById("groupCount"),
+      groupSize: document.getElementById("groupSize"),
+      balanceGender: document.getElementById("balanceGender"),
+      balanceLevel: document.getElementById("balanceLevel"),
+      balanceLeader: document.getElementById("balanceLeader"),
+      balanceRole: document.getElementById("balanceRole"),
+      excludeAbsent: document.getElementById("excludeAbsent"),
+      forbiddenPairs: document.getElementById("forbiddenPairs"),
+      requiredPairs: document.getElementById("requiredPairs"),
+      fixedAssignments: document.getElementById("fixedAssignments"),
+      actionStatus: document.getElementById("actionStatus"),
+      saveStatus: document.getElementById("saveStatus"),
+      resultSummary: document.getElementById("resultSummary"),
+      resultGroups: document.getElementById("resultGroups")
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      loadFromStorage();
+      updateStudentCount();
+      renderSummary();
+    });
+
+    function bindEvents() {
+      elements.studentInput.addEventListener("input", () => {
+        updateStudentCount();
+        saveToStorage();
+      });
+
+      [elements.groupCount, elements.groupSize, elements.balanceGender, elements.balanceLevel, elements.balanceLeader, elements.balanceRole, elements.excludeAbsent, elements.forbiddenPairs, elements.requiredPairs, elements.fixedAssignments].forEach((input) => {
+        input.addEventListener("input", saveToStorage);
+        input.addEventListener("change", saveToStorage);
+      });
+
+      document.getElementById("generateButton").addEventListener("click", () => {
+        createAssignment(true);
+      });
+
+      document.getElementById("rerollButton").addEventListener("click", () => {
+        createAssignment(false);
+      });
+
+      document.getElementById("copyButton").addEventListener("click", copyResults);
+      document.getElementById("csvButton").addEventListener("click", downloadCsv);
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+      document.getElementById("resetButton").addEventListener("click", resetAll);
+    }
+
+    function updateStudentCount() {
+      const parsedStudents = parseStudentList(elements.studentInput.value);
+      if (parsedStudents.error) {
+        elements.studentStatus.textContent = parsedStudents.error;
+        elements.studentStatus.className = "status-message error";
+        return;
+      }
+      const activeStudents = parsedStudents.students.filter((student) => !student.absent || !elements.excludeAbsent.checked);
+      elements.studentStatus.textContent = `학생 ${parsedStudents.students.length}명 · 제외 ${parsedStudents.students.filter((student) => student.absent).length}명`;
+      elements.studentStatus.className = "status-message";
+      if (activeStudents.length === 0) {
+        elements.studentStatus.textContent += " · 편성 대상 없음";
+      }
+    }
+
+    function saveToStorage() {
+      const settings = collectSettings();
+      const payload = {
+        studentsText: elements.studentInput.value,
+        settings
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        elements.saveStatus.textContent = "저장 상태: 자동 저장됨";
+      } catch (error) {
+        elements.saveStatus.textContent = "저장 상태: 저장 실패";
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const payload = JSON.parse(raw);
+        if (payload.studentsText) {
+          elements.studentInput.value = payload.studentsText;
+        }
+        if (payload.settings) {
+          applySettings(payload.settings);
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function applySettings(settings) {
+      elements.groupCount.value = settings.groupCount || "";
+      elements.groupSize.value = settings.groupSize || "";
+      elements.balanceGender.checked = Boolean(settings.balanceGender);
+      elements.balanceLevel.checked = Boolean(settings.balanceLevel);
+      elements.balanceLeader.checked = Boolean(settings.balanceLeader);
+      elements.balanceRole.checked = Boolean(settings.balanceRole);
+      elements.excludeAbsent.checked = settings.excludeAbsent !== false;
+      elements.forbiddenPairs.value = settings.forbiddenPairs || "";
+      elements.requiredPairs.value = settings.requiredPairs || "";
+      elements.fixedAssignments.value = settings.fixedAssignments || "";
+    }
+
+    function collectSettings() {
+      return {
+        groupCount: elements.groupCount.value.trim(),
+        groupSize: elements.groupSize.value.trim(),
+        balanceGender: elements.balanceGender.checked,
+        balanceLevel: elements.balanceLevel.checked,
+        balanceLeader: elements.balanceLeader.checked,
+        balanceRole: elements.balanceRole.checked,
+        excludeAbsent: elements.excludeAbsent.checked,
+        forbiddenPairs: elements.forbiddenPairs.value,
+        requiredPairs: elements.requiredPairs.value,
+        fixedAssignments: elements.fixedAssignments.value
+      };
+    }
+
+    function resetAll() {
+      if (!confirm("저장된 학생 명단과 설정을 모두 초기화할까요?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      elements.studentInput.value = "";
+      elements.groupCount.value = "";
+      elements.groupSize.value = "";
+      elements.balanceGender.checked = false;
+      elements.balanceLevel.checked = false;
+      elements.balanceLeader.checked = false;
+      elements.balanceRole.checked = false;
+      elements.excludeAbsent.checked = true;
+      elements.forbiddenPairs.value = "";
+      elements.requiredPairs.value = "";
+      elements.fixedAssignments.value = "";
+      state.students = [];
+      state.groups = [];
+      state.lastSummary = null;
+      renderSummary();
+      updateStudentCount();
+      elements.actionStatus.textContent = "초기화되었습니다. 새 명단을 입력해 주세요.";
+      elements.actionStatus.className = "status-message";
+      elements.saveStatus.textContent = "저장 상태: 초기화됨";
+    }
+
+    function parseStudentList(text) {
+      const students = [];
+      const errors = [];
+      const lines = text.split(/\r?\n/);
+      const seenNames = new Set();
+
+      lines.forEach((rawLine, index) => {
+        const line = rawLine.trim();
+        if (!line) return;
+
+        const parts = line.split(",");
+        const name = (parts[0] || "").trim();
+        if (!name) {
+          errors.push(`${index + 1}줄의 이름이 비어 있습니다.`);
+          return;
+        }
+
+        if (seenNames.has(name)) {
+          errors.push(`중복된 이름이 있습니다: ${name}`);
+          return;
+        }
+        seenNames.add(name);
+
+        const gender = normalizeGender(parts[1] || "");
+        const level = normalizeLevel(parts[2] || "");
+        const note = (parts.slice(3).join(",")).trim();
+        const absent = /결석/.test(note);
+        const leader = /리더/.test(note);
+
+        students.push({
+          id: `student-${index + 1}`,
+          name,
+          gender,
+          level,
+          note,
+          absent,
+          leader,
+          role: "미정"
+        });
+      });
+
+      if (errors.length > 0) {
+        return { students: [], error: errors[0] };
+      }
+
+      return { students, error: null };
+    }
+
+    function normalizeGender(value) {
+      const text = value.trim();
+      if (text === "남" || text === "male" || text === "M") return "남";
+      if (text === "여" || text === "female" || text === "F") return "여";
+      if (text === "기타" || text === "other" || text === "O") return "기타";
+      return "미입력";
+    }
+
+    function normalizeLevel(value) {
+      const text = value.trim();
+      if (text === "상" || text === "high") return "상";
+      if (text === "중" || text === "middle") return "중";
+      if (text === "하" || text === "low") return "하";
+      return "미입력";
+    }
+
+    function parseConstraints(studentList) {
+      const profile = {
+        forbiddenPairs: [],
+        requiredPairs: [],
+        fixedAssignments: []
+      };
+      const errors = [];
+
+      const forbiddenText = elements.forbiddenPairs.value.trim();
+      if (forbiddenText) {
+        const pairs = forbiddenText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean);
+        pairs.forEach((pair) => {
+          const [left, right] = pair.split("-");
+          if (!left || !right) {
+            errors.push("같은 모둠 금지 형식이 올바르지 않습니다.");
+            return;
+          }
+          const leftExists = studentList.some((student) => student.name === left.trim());
+          const rightExists = studentList.some((student) => student.name === right.trim());
+          if (!leftExists || !rightExists) {
+            errors.push(`존재하지 않는 학생 이름이 포함되어 있습니다: ${pair}`);
+            return;
+          }
+          profile.forbiddenPairs.push([left.trim(), right.trim()]);
+        });
+      }
+
+      const requiredText = elements.requiredPairs.value.trim();
+      if (requiredText) {
+        const pairs = requiredText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean);
+        pairs.forEach((pair) => {
+          const [left, right] = pair.split("-");
+          if (!left || !right) {
+            errors.push("같은 모둠 배정 형식이 올바르지 않습니다.");
+            return;
+          }
+          const leftExists = studentList.some((student) => student.name === left.trim());
+          const rightExists = studentList.some((student) => student.name === right.trim());
+          if (!leftExists || !rightExists) {
+            errors.push(`존재하지 않는 학생 이름이 포함되어 있습니다: ${pair}`);
+            return;
+          }
+          profile.requiredPairs.push([left.trim(), right.trim()]);
+        });
+      }
+
+      const fixedText = elements.fixedAssignments.value.trim();
+      if (fixedText) {
+        const rows = fixedText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean);
+        rows.forEach((row) => {
+          const [namePart, groupPart] = row.split(":");
+          const name = (namePart || "").trim();
+          const groupIndex = Number((groupPart || "").trim());
+          if (!name || !Number.isInteger(groupIndex) || groupIndex < 1) {
+            errors.push("고정 배정 형식이 올바르지 않습니다.");
+            return;
+          }
+          const studentExists = studentList.some((student) => student.name === name);
+          if (!studentExists) {
+            errors.push(`존재하지 않는 학생 이름이 포함되어 있습니다: ${name}`);
+            return;
+          }
+          profile.fixedAssignments.push({ name, groupIndex });
+        });
+      }
+
+      if (errors.length > 0) {
+        return { error: errors[0], profile };
+      }
+
+      return { error: null, profile };
+    }
+
+    function createAssignment(isFresh) {
+      const parsedStudents = parseStudentList(elements.studentInput.value);
+      if (parsedStudents.error) {
+        showStatus(parsedStudents.error, "error");
+        return;
+      }
+
+      if (parsedStudents.students.length === 0) {
+        showStatus("학생 명단이 비어 있습니다. 먼저 학생을 입력해 주세요.", "error");
+        return;
+      }
+
+      const activeStudents = parsedStudents.students.filter((student) => !student.absent || !elements.excludeAbsent.checked);
+      if (activeStudents.length === 0) {
+        showStatus("결석 제외 옵션으로 인해 편성 대상이 없습니다.", "warn");
+        return;
+      }
+
+      const constraintResult = parseConstraints(parsedStudents.students);
+      if (constraintResult.error) {
+        showStatus(constraintResult.error, "error");
+        return;
+      }
+
+      const groupCount = parseGroupCount(activeStudents.length);
+      if (!groupCount) {
+        showStatus("모둠 수 또는 인원수를 올바르게 입력해 주세요.", "error");
+        return;
+      }
+
+      const settings = {
+        groupCount,
+        groupSize: elements.groupSize.value.trim() ? Number(elements.groupSize.value) : null,
+        balanceGender: elements.balanceGender.checked,
+        balanceLevel: elements.balanceLevel.checked,
+        balanceLeader: elements.balanceLeader.checked,
+        balanceRole: elements.balanceRole.checked,
+        excludeAbsent: elements.excludeAbsent.checked,
+        forbiddenPairs: constraintResult.profile.forbiddenPairs,
+        requiredPairs: constraintResult.profile.requiredPairs,
+        fixedAssignments: constraintResult.profile.fixedAssignments
+      };
+
+      state.students = parsedStudents.students;
+      state.lastSettings = settings;
+
+      const bestAssignment = buildBestAssignment(activeStudents, settings, isFresh);
+      if (!bestAssignment) {
+        showStatus("조건을 만족하는 모둠을 구성하지 못했습니다. 조건을 조금 조정해 보세요.", "warn");
+        return;
+      }
+
+      state.groups = bestAssignment.groups;
+      state.lastSummary = bestAssignment.summary;
+      renderResults();
+      saveToStorage();
+      showStatus(`모둠 편성이 완료되었습니다. 균형 점수 ${bestAssignment.summary.balanceScore}점`, "success");
+    }
+
+    function parseGroupCount(activeStudentCount) {
+      const directGroupCount = Number(elements.groupCount.value);
+      const directGroupSize = Number(elements.groupSize.value);
+      if (Number.isInteger(directGroupCount) && directGroupCount > 0) {
+        return directGroupCount;
+      }
+      if (Number.isInteger(directGroupSize) && directGroupSize > 0) {
+        return Math.max(1, Math.ceil(activeStudentCount / directGroupSize));
+      }
+      return null;
+    }
+
+    function buildBestAssignment(activeStudents, settings, isFresh) {
+      const groupCount = settings.groupCount;
+      const targetGroupSize = settings.groupSize ? settings.groupSize : Math.ceil(activeStudents.length / groupCount);
+      const fixedMap = new Map(settings.fixedAssignments.map((item) => [item.name, item.groupIndex]));
+      const forbiddenMap = new Map();
+      settings.forbiddenPairs.forEach(([left, right]) => {
+        if (!forbiddenMap.has(left)) forbiddenMap.set(left, []);
+        if (!forbiddenMap.has(right)) forbiddenMap.set(right, []);
+        forbiddenMap.get(left).push(right);
+        forbiddenMap.get(right).push(left);
+      });
+      const requiredMap = new Map();
+      settings.requiredPairs.forEach(([left, right]) => {
+        if (!requiredMap.has(left)) requiredMap.set(left, []);
+        if (!requiredMap.has(right)) requiredMap.set(right, []);
+        requiredMap.get(left).push(right);
+        requiredMap.get(right).push(left);
+      });
+
+      let bestResult = null;
+      const trials = 1000;
+      const orderedStudents = [...activeStudents].sort((a, b) => {
+        const aFixed = fixedMap.has(a.name) ? 1 : 0;
+        const bFixed = fixedMap.has(b.name) ? 1 : 0;
+        return bFixed - aFixed;
+      });
+
+      for (let index = 0; index < trials; index += 1) {
+        const shuffled = shuffleArray([...orderedStudents]);
+        const groups = Array.from({ length: groupCount }, () => []);
+        let valid = true;
+
+        for (const student of shuffled) {
+          const placements = [];
+          for (let groupIndex = 0; groupIndex < groupCount; groupIndex += 1) {
+            const group = groups[groupIndex];
+            if (group.length >= targetGroupSize) continue;
+
+            const fixedGroup = fixedMap.get(student.name);
+            let penalty = 0;
+            if (fixedGroup && fixedGroup !== groupIndex + 1) {
+              penalty += 100000;
+            }
+
+            const existingForbidden = (forbiddenMap.get(student.name) || []).some((name) => group.some((member) => member.name === name));
+            if (existingForbidden) {
+              penalty += 8000;
+            }
+
+            const requiredPartners = (requiredMap.get(student.name) || []).filter((name) => group.some((member) => member.name === name));
+            if (requiredPartners.length > 0) {
+              penalty -= 80;
+            }
+
+            if (settings.balanceGender && student.gender !== "미입력") {
+              const expectedMale = countByGender(activeStudents, "남") / groupCount;
+              const expectedFemale = countByGender(activeStudents, "여") / groupCount;
+              const expectedOther = countByGender(activeStudents, "기타") / groupCount;
+              const expectedUnknown = countByGender(activeStudents, "미입력") / groupCount;
+              const genderMap = {
+                남: expectedMale,
+                여: expectedFemale,
+                기타: expectedOther,
+                미입력: expectedUnknown
+              };
+              const expected = genderMap[student.gender] || 0;
+              const currentCount = group.filter((member) => member.gender === student.gender).length;
+              penalty += Math.abs((currentCount + 1) - expected) * 12;
+            }
+
+            if (settings.balanceLevel && student.level !== "미입력") {
+              const expected = countByLevel(activeStudents, student.level) / groupCount;
+              const currentCount = group.filter((member) => member.level === student.level).length;
+              penalty += Math.abs((currentCount + 1) - expected) * 12;
+            }
+
+            if (settings.balanceLeader && student.leader) {
+              const expected = countLeader(activeStudents) / groupCount;
+              const currentCount = group.filter((member) => member.leader).length;
+              penalty += Math.abs((currentCount + 1) - expected) * 20;
+            }
+
+            penalty += Math.abs(group.length + 1 - Math.ceil(activeStudents.length / groupCount)) * 4;
+            placements.push({ groupIndex, penalty });
+          }
+
+          if (placements.length === 0) {
+            valid = false;
+            break;
+          }
+
+          placements.sort((a, b) => a.penalty - b.penalty);
+          const topCandidates = placements.slice(0, Math.min(3, placements.length));
+          const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+          groups[chosen.groupIndex].push(student);
+        }
+
+        if (!valid) continue;
+
+        const score = calculateAssignmentScore(groups, activeStudents, settings, groupCount);
+        if (!bestResult || score < bestResult.score) {
+          bestResult = {
+            score,
+            groups,
+            summary: summarizeGroups(groups, activeStudents, settings)
+          };
+        }
+      }
+
+      return bestResult;
+    }
+
+    function calculateAssignmentScore(groups, activeStudents, settings, groupCount) {
+      let penalty = 0;
+      const targetSize = activeStudents.length / groupCount;
+      const targetGroupSize = settings.groupSize ? settings.groupSize : Math.ceil(activeStudents.length / groupCount);
+
+      groups.forEach((group) => {
+        penalty += Math.abs(group.length - targetSize) * 30;
+        if (group.length > targetGroupSize) penalty += 5000;
+      });
+
+      if (settings.balanceGender) {
+        ["남", "여", "기타", "미입력"].forEach((gender) => {
+          const expected = countByGender(activeStudents, gender) / groupCount;
+          penalty += groups.reduce((sum, group) => sum + Math.abs(group.filter((student) => student.gender === gender).length - expected), 0) * 16;
+        });
+      }
+
+      if (settings.balanceLevel) {
+        ["상", "중", "하", "미입력"].forEach((level) => {
+          const expected = countByLevel(activeStudents, level) / groupCount;
+          penalty += groups.reduce((sum, group) => sum + Math.abs(group.filter((student) => student.level === level).length - expected), 0) * 16;
+        });
+      }
+
+      if (settings.balanceLeader) {
+        const expected = countLeader(activeStudents) / groupCount;
+        penalty += groups.reduce((sum, group) => sum + Math.abs(group.filter((student) => student.leader).length - expected), 0) * 25;
+      }
+
+      const groupIndexMap = new Map();
+      groups.forEach((group, groupIndex) => {
+        group.forEach((student) => groupIndexMap.set(student.name, groupIndex + 1));
+      });
+
+      settings.forbiddenPairs.forEach(([left, right]) => {
+        if (groupIndexMap.get(left) === groupIndexMap.get(right)) penalty += 10000;
+      });
+
+      settings.requiredPairs.forEach(([left, right]) => {
+        if (groupIndexMap.get(left) !== groupIndexMap.get(right)) penalty += 10000;
+      });
+
+      settings.fixedAssignments.forEach(({ name, groupIndex }) => {
+        if (groupIndexMap.get(name) !== groupIndex) penalty += 10000;
+      });
+
+      return penalty;
+    }
+
+    function summarizeGroups(groups, activeStudents, settings) {
+      const groupSummaries = groups.map((group, index) => {
+        const male = group.filter((student) => student.gender === "남").length;
+        const female = group.filter((student) => student.gender === "여").length;
+        const leaderCount = group.filter((student) => student.leader).length;
+        const levelSummary = {
+          상: group.filter((student) => student.level === "상").length,
+          중: group.filter((student) => student.level === "중").length,
+          하: group.filter((student) => student.level === "하").length
+        };
+
+        return {
+          index: index + 1,
+          members: group,
+          memberCount: group.length,
+          male,
+          female,
+          leaderCount,
+          levelSummary
+        };
+      });
+
+      const balanceScore = Math.max(0, Math.min(100, 100 - Math.round(calculateAssignmentScore(groups, activeStudents, settings, settings.groupCount) / 40)));
+      const warnings = [];
+      const sizeValues = groupSummaries.map((item) => item.memberCount);
+      const sizeSpread = Math.max(...sizeValues) - Math.min(...sizeValues);
+      if (sizeSpread > 1) warnings.push("모둠 인원 수 차이가 있습니다.");
+      if (settings.balanceGender && groupSummaries.some((item) => Math.abs(item.male - item.female) > 1)) warnings.push("성별 분포가 완전히 균형적이지 않습니다.");
+      if (settings.balanceLevel && Object.values(groupSummaries[0].levelSummary).some((value) => value > 1)) warnings.push("수준 분포를 더 고르게 조정할 수 있습니다.");
+      if (settings.balanceLeader && groupSummaries.some((item) => item.leaderCount > 1)) warnings.push("리더가 특정 모둠에 몰릴 수 있습니다.");
+      if (!warnings.length) warnings.push("조건을 잘 반영한 비교적 안정적인 편성입니다.");
+
+      return {
+        groupSummaries,
+        balanceScore,
+        warnings
+      };
+    }
+
+    function renderResults() {
+      if (!state.lastSummary || !state.groups.length) {
+        elements.resultSummary.innerHTML = "<div class=\"empty-state\">아직 편성 결과가 없습니다. 조건을 설정한 뒤 모둠을 짜 주세요.</div>";
+        elements.resultGroups.innerHTML = "";
+        return;
+      }
+
+      const summary = state.lastSummary;
+      elements.resultSummary.innerHTML = `
+        <div class="summary-card">
+          <h3>편성 결과</h3>
+          <p>모둠 수 ${summary.groupSummaries.length}개 · 학생 ${summary.groupSummaries.reduce((sum, item) => sum + item.memberCount, 0)}명</p>
+          <p>모둠별 인원 수: ${summary.groupSummaries.map((item) => `${item.index}모둠 ${item.memberCount}명`).join(" / ")}</p>
+          <div class="score-badge">균형 점수 ${summary.balanceScore}점</div>
+          <p style="margin-top:8px;">주의할 점: ${summary.warnings.join(" · ")}</p>
+        </div>
+      `;
+
+      elements.resultGroups.innerHTML = summary.groupSummaries.map((group) => `
+        <div class="group-card" data-group-index="${group.index}" ondragover="event.preventDefault()" ondrop="handleDrop(event, ${group.index})">
+          <div class="group-header">
+            <span>${group.index}모둠</span>
+            <span>${group.memberCount}명</span>
+          </div>
+          <div class="group-meta">
+            <span>남 ${group.male}명</span>
+            <span>여 ${group.female}명</span>
+            <span>상 ${group.levelSummary.상}명</span>
+            <span>중 ${group.levelSummary.중}명</span>
+            <span>하 ${group.levelSummary.하}명</span>
+          </div>
+          <div class="student-list">
+            ${group.members.length ? group.members.map((student) => `
+              <div class="student-chip" draggable="true" data-student-id="${student.id}" ondragstart="handleDragStart(event, '${student.id}')">
+                <span class="student-name">
+                  ${student.name}
+                  <span class="student-subtext">${student.gender} · ${student.level}${student.note ? ` · ${student.note}` : ""}</span>
+                </span>
+              </div>
+            `).join("") : `<div class="empty-state">학생이 없습니다.</div>`}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderSummary() {
+      if (!state.lastSummary) {
+        elements.resultSummary.innerHTML = "<div class=\"empty-state\">아직 편성 결과가 없습니다.</div>";
+        elements.resultGroups.innerHTML = "";
+        return;
+      }
+      renderResults();
+    }
+
+    function handleDragStart(event, studentId) {
+      event.dataTransfer.setData("text/plain", studentId);
+    }
+
+    function handleDrop(event, groupIndex) {
+      event.preventDefault();
+      const studentId = event.dataTransfer.getData("text/plain");
+      if (!studentId) return;
+      const sourceGroupIndex = findStudentGroupIndex(studentId);
+      if (sourceGroupIndex === null || sourceGroupIndex === groupIndex) return;
+      const sourceGroup = state.groups[sourceGroupIndex - 1];
+      const targetGroup = state.groups[groupIndex - 1];
+      const movingStudent = sourceGroup.find((student) => student.id === studentId);
+      if (!movingStudent) return;
+      state.groups[sourceGroupIndex - 1] = sourceGroup.filter((student) => student.id !== studentId);
+      targetGroup.push(movingStudent);
+      state.lastSummary = summarizeGroups(state.groups, state.students.filter((student) => !student.absent || !elements.excludeAbsent.checked), state.lastSettings);
+      renderResults();
+      showStatus("학생을 다른 모둠으로 이동했습니다.", "success");
+    }
+
+    function findStudentGroupIndex(studentId) {
+      for (let index = 0; index < state.groups.length; index += 1) {
+        const group = state.groups[index];
+        if (group.some((student) => student.id === studentId)) {
+          return index + 1;
+        }
+      }
+      return null;
+    }
+
+    function copyResults() {
+      if (!state.lastSummary) {
+        showStatus("복사할 결과가 없습니다.", "warn");
+        return;
+      }
+      const text = formatResultsForText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showStatus("결과를 클립보드에 복사했습니다.", "success")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+      showStatus("결과를 복사했습니다.", "success");
+    }
+
+    function formatResultsForText() {
+      return state.lastSummary.groupSummaries.map((group) => `${group.index}모둠 (${group.memberCount}명)\n${group.members.map((student) => `- ${student.name} (${student.gender}, ${student.level}${student.note ? `, ${student.note}` : ""})`).join("\n")}`).join("\n\n");
+    }
+
+    function downloadCsv() {
+      if (!state.lastSummary) {
+        showStatus("다운로드할 결과가 없습니다.", "warn");
+        return;
+      }
+      const rows = ["모둠,이름,성별,수준,비고"];
+      state.lastSummary.groupSummaries.forEach((group) => {
+        group.members.forEach((student) => {
+          rows.push(`"${group.index}모둠","${student.name}","${student.gender}","${student.level}","${student.note}"`);
+        });
+      });
+      const csvContent = rows.join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "모둠-편성결과.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showStatus("CSV 파일을 다운로드했습니다.", "success");
+    }
+
+    function showStatus(message, type) {
+      elements.actionStatus.textContent = message;
+      elements.actionStatus.className = `status-message ${type || ""}`.trim();
+    }
+
+    function shuffleArray(items) {
+      const cloned = [...items];
+      for (let index = cloned.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [cloned[index], cloned[swapIndex]] = [cloned[swapIndex], cloned[index]];
+      }
+      return cloned;
+    }
+
+    function countByGender(students, gender) {
+      return students.filter((student) => student.gender === gender).length;
+    }
+
+    function countByLevel(students, level) {
+      return students.filter((student) => student.level === level).length;
+    }
+
+    function countLeader(students) {
+      return students.filter((student) => student.leader).length;
+    }
+
+    function countByRole(students, role) {
+      return students.filter((student) => student.role === role).length;
+    }
+
+    function updateStudentRole(studentId, newRole) {
+      for (let i = 0; i < state.groups.length; i += 1) {
+        const group = state.groups[i];
+        for (let j = 0; j < group.length; j += 1) {
+          if (group[j].id === studentId) {
+            group[j].role = newRole;
+            state.lastSummary = summarizeGroups(state.groups, state.students.filter((student) => !student.absent || !elements.excludeAbsent.checked), state.lastSettings);
+            renderResults();
+            showStatus("학생의 역할이 업데이트되었습니다.", "success");
+            return;
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>
